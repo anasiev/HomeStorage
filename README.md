@@ -14,6 +14,7 @@ Tracks appliances, spare parts, hardware fasteners, automotive components, tools
 - **Physical Label Printing**: Instant Code-128 barcodes and 2D QR codes ready to print on thermal label printers or A4 sticker sheets.
 - **Fast $O(1)$ Photo File Protection**: Uploaded images are categorized into subfolders named after storage locations (`uploads/<location>/`). Moving items physically moves photo files on disk, and deletions strictly purge orphaned photos without scanning the entire database.
 - **Safe Deletion Protection**: Locations cannot be deleted if items are currently placed inside them.
+- **Item Quantity Tracking**: Every item card stores the number of identical pieces (`quantity`, minimum 1), editable during add/edit or quickly adjusted in the item details modal with instant saving to `db.json`.
 - **Run as a Background Service**: Ready-made templates and automated scripts for **Windows 10/11 services** and **Linux systemd services**.
 - **100% Offline-First & Private**: Your data stays on your local drive. Accessible by all smartphones, tablets, and PCs on your local Wi-Fi network.
 - **Multi-Language Support (i18n)**: Easily switch between languages for a fully localized user interface.
@@ -310,8 +311,8 @@ All endpoints return and accept JSON, unless specified otherwise.
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/items?q={query}&location_id={id}` | Search items across title, SKU, barcode, location |
-| `POST` | `/api/items` | Create a new inventory item card |
-| `PUT` | `/api/items/{id}` | Update item card (relocates photos if location changed) |
+| `POST` | `/api/items` | Create a new inventory item card (includes `quantity`, default `1`) |
+| `PUT` | `/api/items/{id}` | Update item card including `quantity` (relocates photos if location changed) |
 | `DELETE` | `/api/items/{id}` | Delete item and permanently purge its photos from disk |
 | `POST` | `/api/items/move` | Batch move items to another location ID |
 

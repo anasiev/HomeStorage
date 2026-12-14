@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Printer,
@@ -24,9 +24,12 @@ import {
   Barcode as BarcodeIcon,
   QrCode,
   Box,
+  Package,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import { InventoryItem, LocationNode, CategoryNode } from '../types/inventory';
-import { inventoryManager } from '../utils/inventoryStorage';
+import { inventoryManager, normalizeQuantity } from '../utils/inventoryStorage';
 import { BarcodeSvg, QrCodeCanvas } from './BarcodeCanvas';
 
 interface ItemDetailModalProps {
@@ -39,6 +42,7 @@ interface ItemDetailModalProps {
   onPrintLabel: (item: InventoryItem) => void;
   onSelectLocation?: (locationId: string) => void;
   onSelectCategory?: (categoryId: string) => void;
+  onItemUpdated?: (item: InventoryItem) => void;
 }
 
 export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
@@ -51,11 +55,61 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   onPrintLabel,
   onSelectLocation,
   onSelectCategory,
+  onItemUpdated,
 }) => {
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [quantityInput, setQuantityInput] = useState<string>('1');
+  const [savedQuantity, setSavedQuantity] = useState<number>(1);
+  const [isSavingQuantity, setIsSavingQuantity] = useState(false);
+  const [quantitySaved, setQuantitySaved] = useState(false);
+  const savingQuantityRef = useRef(false);
+
+  // Синхронизация поля количества при открытии карточки или обновлении позиции
+  useEffect(() => {
+    if (item) {
+      const q = normalizeQuantity(item.quantity);
+      setQuantityInput(String(q));
+      setSavedQuantity(q);
+    }
+  }, [item?.id, item?.quantity]);
+
+  // Сброс индикатора сохранения при смене позиции или переоткрытии карточки
+  useEffect(() => {
+    setQuantitySaved(false);
+  }, [item?.id, isOpen]);
 
   if (!isOpen || !item) return null;
+
+  // Сохранение количества штук позиции (локально + на Go-сервере через PUT /api/items/{id})
+  const saveQuantity = async (nextRaw: number | string) => {
+    if (!item || savingQuantityRef.current) return;
+    const next = normalizeQuantity(nextRaw);
+
+    if (next === savedQuantity) {
+      setQuantityInput(String(savedQuantity));
+      return;
+    }
+
+    savingQuantityRef.current = true;
+    setIsSavingQuantity(true);
+    setQuantityInput(String(next));
+    try {
+      const updated = await inventoryManager.updateItemAsync(item.id, { quantity: next });
+      const saved = normalizeQuantity(updated.quantity);
+      setSavedQuantity(saved);
+      setQuantityInput(String(saved));
+      setQuantitySaved(true);
+      onItemUpdated?.(updated);
+      setTimeout(() => setQuantitySaved(false), 2000);
+    } catch (err) {
+      console.warn('Failed to save item quantity:', err);
+      setQuantityInput(String(savedQuantity));
+    } finally {
+      savingQuantityRef.current = false;
+      setIsSavingQuantity(false);
+    }
+  };
 
   const loc = inventoryManager.getLocation(item.location_id);
   const locPath = inventoryManager.getLocationPathString(item.location_id);
@@ -236,6 +290,64 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                     Show all items in this location
                   </button>
                 )}
+              </div>
+
+              {/* Quantity (pcs) with quick stepper and saving */}
+              <div className="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200/80 space-y-2">
+                <div className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5" />
+                    Quantity (pcs)
+                  </span>
+                  {quantitySaved && (
+                    <span className="flex items-center gap-1 text-emerald-700 normal-case font-semibold">
+                      <Check className="w-3 h-3" />
+                      Saved
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => saveQuantity(normalizeQuantity(quantityInput) - 1)}
+                    disabled={isSavingQuantity || normalizeQuantity(quantityInput) <= 1}
+                    className="w-8 h-8 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    title="Decrease quantity"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={quantityInput}
+                    onChange={(e) => setQuantityInput(e.target.value)}
+                    onBlur={() => saveQuantity(quantityInput)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveQuantity(quantityInput);
+                      }
+                    }}
+                    disabled={isSavingQuantity}
+                    aria-label="Quantity (pcs)"
+                    className="w-20 px-2 py-1.5 text-center font-mono text-sm font-bold text-neutral-900 bg-white border border-emerald-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => saveQuantity(normalizeQuantity(quantityInput) + 1)}
+                    disabled={isSavingQuantity}
+                    className="w-8 h-8 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    title="Increase quantity"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs text-neutral-600 font-medium ml-1">
+                    {isSavingQuantity ? 'Saving...' : `In stock: ${savedQuantity} pcs`}
+                  </span>
+                </div>
               </div>
 
               {/* Category */}

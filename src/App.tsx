@@ -969,6 +969,10 @@ export default function App() {
           setActiveView('categories');
           setIsDetailModalOpen(false);
         }}
+        onItemUpdated={(updated) => {
+          refreshData();
+          setViewingItem(updated);
+        }}
       />
 
       {/* Full-screen image viewing */}

@@ -81,6 +81,10 @@ func (h *APIHandler) HandleCreateItem(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Field 'location_id' is required")
 		return
 	}
+	if item.Quantity < 0 {
+		writeError(w, http.StatusBadRequest, "Field 'quantity' must be a positive integer")
+		return
+	}
 
 	if item.ID == "" {
 		item.ID = generateUUID("item")
@@ -123,6 +127,10 @@ func (h *APIHandler) HandleUpdateItem(w http.ResponseWriter, r *http.Request) {
 	}
 	if item.LocationID == "" {
 		writeError(w, http.StatusBadRequest, "Field 'location_id' is required")
+		return
+	}
+	if item.Quantity < 0 {
+		writeError(w, http.StatusBadRequest, "Field 'quantity' must be a positive integer")
 		return
 	}
 

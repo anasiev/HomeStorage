@@ -71,6 +71,7 @@ func (s *Storage) loadFromFile() error {
 	for _, it := range snapshot.Items {
 		if it.ID != "" && !seenItems[it.ID] {
 			seenItems[it.ID] = true
+			it.Quantity = normalizeQuantity(it.Quantity)
 			uniqueItems = append(uniqueItems, it)
 		}
 	}
@@ -383,6 +384,15 @@ func (s *Storage) DeleteLocation(locationID string) error {
 	return s.saveToFileLocked()
 }
 
+// normalizeQuantity guarantees a valid positive piece count for an item.
+// Legacy records without a stored quantity (zero value) default to 1.
+func normalizeQuantity(q int) int {
+	if q < 1 {
+		return 1
+	}
+	return q
+}
+
 // --- CRUD operations for items (Items) ---
 
 // GetItems returns all inventory items.
@@ -559,6 +569,9 @@ func (s *Storage) AddItem(item models.InventoryItem) (models.InventoryItem, erro
 
 	now := time.Now()
 
+	// Quantity of identical pieces must be at least 1
+	item.Quantity = normalizeQuantity(item.Quantity)
+
 	// Organize photos into location subfolder with item ID prefix
 	if item.LocationID != "" && len(item.Photos) > 0 {
 		s.moveItemPhotosLocked(&item, item.LocationID)
@@ -627,6 +640,7 @@ func (s *Storage) UpdateItem(item models.InventoryItem) (models.InventoryItem, e
 	// 4. Update the item in s.items
 	item.CreatedAt = oldItem.CreatedAt
 	item.UpdatedAt = time.Now()
+	item.Quantity = normalizeQuantity(item.Quantity)
 	s.items[targetIndex] = item
 
 	// 5. Delete removed photos from disk using fast O(1) item ID ownership verification
@@ -945,6 +959,7 @@ func (s *Storage) seedInitialData() {
 			Barcode:     "4820019284011",
 			LocationID:  "box-cables",
 			CategoryID:  &catAppliances,
+			Quantity:    2,
 			Photos:      []string{"https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=600&q=80"},
 			Parameters: models.ItemParameters{
 				WeightKG:     &weight1,
@@ -960,6 +975,7 @@ func (s *Storage) seedInitialData() {
 			Barcode:     "4964520095123",
 			LocationID:  "box-auto",
 			CategoryID:  &catAuto,
+			Quantity:    1,
 			Photos:      []string{"/sample-photos/ngk-spark-plugs.jpg"},
 			Parameters: models.ItemParameters{
 				WeightKG:     &weight2,
@@ -975,6 +991,7 @@ func (s *Storage) seedInitialData() {
 			Barcode:     "4607182901145",
 			LocationID:  "box-auto",
 			CategoryID:  &catFasteners,
+			Quantity:    5,
 			Photos:      []string{"https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80"},
 			Parameters: models.ItemParameters{
 				WeightKG:     &weight3,
@@ -990,6 +1007,7 @@ func (s *Storage) seedInitialData() {
 			Barcode:     "7920011409218",
 			LocationID:  "box-cables",
 			CategoryID:  &catCollection,
+			Quantity:    1,
 			Photos:      []string{"https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=600&q=80"},
 			Parameters: models.ItemParameters{
 				WeightKG:     &weight4,
@@ -1043,6 +1061,7 @@ func (s *Storage) ImportDatabase(snapshot models.DatabaseSnapshot) error {
 	for _, it := range snapshot.Items {
 		if it.ID != "" && !seenItems[it.ID] {
 			seenItems[it.ID] = true
+			it.Quantity = normalizeQuantity(it.Quantity)
 			uniqueItems = append(uniqueItems, it)
 		}
 	}

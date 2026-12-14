@@ -69,6 +69,7 @@ type InventoryItem struct {
 	Barcode     string         `json:"barcode" db:"barcode"`                   // Barcode / QR string
 	LocationID  string         `json:"location_id" db:"location_id"`           // Assigned location ID in the hierarchy
 	CategoryID  *string        `json:"category_id,omitempty" db:"category_id"` // Assigned category ID in the catalog
+	Quantity    int            `json:"quantity" db:"quantity"`                 // Number of identical pieces stored in this position (>= 1)
 	Photos      []string       `json:"photos" db:"photos"`                     // Slice of relative file paths (e.g. "uploads/box1/item_123.jpg")
 	Parameters  ItemParameters `json:"parameters" db:"parameters"`             // Physical parameters (weight, dimensions)
 	CreatedAt   time.Time      `json:"created_at" db:"created_at"`             // Creation timestamp

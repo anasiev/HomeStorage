@@ -17,7 +17,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { InventoryItem, LocationNode, CategoryNode } from '../types/inventory';
-import { inventoryManager } from '../utils/inventoryStorage';
+import { inventoryManager, normalizeQuantity } from '../utils/inventoryStorage';
 
 interface AddItemModalProps {
   isOpen: boolean;
@@ -53,6 +53,9 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
   );
   const [categoryId, setCategoryId] = useState(initialItem?.category_id || '');
   const [photos, setPhotos] = useState<string[]>(initialItem?.photos || []);
+  const [quantity, setQuantity] = useState<string>(
+    initialItem?.quantity !== undefined ? String(initialItem.quantity) : '1'
+  );
   const [weightKg, setWeightKg] = useState<string>(
     initialItem?.parameters?.weight_kg !== undefined
       ? String(initialItem.parameters.weight_kg)
@@ -99,6 +102,11 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
         setLocationId(initialItem.location_id || initialLocationId || (locations[0]?.id ?? ''));
         setCategoryId(initialItem.category_id || '');
         setPhotos(initialItem.photos ? [...initialItem.photos] : []);
+        setQuantity(
+          initialItem.quantity !== undefined && initialItem.quantity !== null
+            ? String(initialItem.quantity)
+            : '1'
+        );
         setWeightKg(
           initialItem.parameters?.weight_kg !== undefined && initialItem.parameters?.weight_kg !== null
             ? String(initialItem.parameters.weight_kg)
@@ -130,6 +138,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
         setLocationId(initialLocationId || (locations[0]?.id ?? ''));
         setCategoryId('');
         setPhotos([]);
+        setQuantity('1');
         setWeightKg('');
         setLengthMm('');
         setWidthMm('');
@@ -272,6 +281,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
       barcode: barcode.trim() || inventoryManager.generateBarcode(),
       location_id: locationId,
       category_id: categoryId || undefined,
+      quantity: normalizeQuantity(quantity),
       photos: photos.length > 0 ? photos : ['https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=600&q=80'],
       parameters: {
         weight_kg: weightKg ? parseFloat(weightKg) : undefined,
@@ -592,7 +602,22 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
               Item Parameters (Weight & Dimensions)
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div>
+                <label className="block text-[11px] text-neutral-600 mb-1">
+                  Quantity (pcs)
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  min="1"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  placeholder="1"
+                  className="w-full px-2.5 py-1.5 bg-white border border-neutral-300 rounded-lg text-xs font-mono"
+                />
+              </div>
+
               <div>
                 <label className="block text-[11px] text-neutral-600 mb-1">
                   Weight (kg)

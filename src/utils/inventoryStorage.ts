@@ -302,6 +302,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '4820019284011',
     location_id: 'box-appliances-2',
     category_id: 'cat-parts-appliance',
+    quantity: 2,
     photos: [
       'https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=600&q=80',
     ],
@@ -322,6 +323,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '8004399328102',
     location_id: 'box-appliances-2',
     category_id: 'cat-parts-appliance',
+    quantity: 3,
     photos: [
       '/sample-photos/delonghi-gaskets.jpg',
     ],
@@ -342,6 +344,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '6941289100213',
     location_id: 'box-cables-1',
     category_id: 'cat-electronics',
+    quantity: 2,
     photos: [
       'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80',
     ],
@@ -362,6 +365,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '3121040082194',
     location_id: 'shelf-closet-3',
     category_id: 'cat-home',
+    quantity: 1,
     photos: [
       'https://images.unsplash.com/photo-1585659722983-3a675dabf23d?auto=format&fit=crop&w=600&q=80',
     ],
@@ -382,6 +386,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '4964520095123',
     location_id: 'box-auto-parts',
     category_id: 'cat-parts-auto',
+    quantity: 1,
     photos: [
       '/sample-photos/ngk-spark-plugs.jpg',
     ],
@@ -402,6 +407,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '4011558742801',
     location_id: 'box-auto-parts',
     category_id: 'cat-parts-auto',
+    quantity: 2,
     photos: [
       'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=600&q=80',
     ],
@@ -421,6 +427,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '4607182901145',
     location_id: 'box-fasteners',
     category_id: 'cat-hw-screws',
+    quantity: 4,
     photos: [
       'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80',
     ],
@@ -440,6 +447,7 @@ const INITIAL_ITEMS: InventoryItem[] = [
     barcode: '7920011409218',
     location_id: 'box-collection',
     category_id: 'cat-collection',
+    quantity: 1,
     photos: [
       'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=600&q=80',
     ],
@@ -467,6 +475,14 @@ function deduplicateById<T extends { id: string }>(list: T[]): T[] {
   return result;
 }
 
+// Нормализация количества штук позиции: целое число не меньше 1.
+// Старые записи без поля quantity (или с некорректным значением) получают 1.
+export function normalizeQuantity(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.floor(parsed);
+}
+
 class InventoryStorageManager {
   private db: InventoryDatabase;
 
@@ -485,9 +501,15 @@ class InventoryStorageManager {
           }
           let itemsModified = false;
           parsed.items = deduplicateById<InventoryItem>(parsed.items).map((it) => {
-            if (it.photos && Array.isArray(it.photos)) {
+            const normalizedQuantity = normalizeQuantity((it as Partial<InventoryItem>).quantity);
+            if ((it as Partial<InventoryItem>).quantity !== normalizedQuantity) {
+              itemsModified = true;
+            }
+            const baseItem: InventoryItem = { ...it, quantity: normalizedQuantity };
+
+            if (baseItem.photos && Array.isArray(baseItem.photos)) {
               let photoChanged = false;
-              const updatedPhotos = it.photos.map((p) => {
+              const updatedPhotos = baseItem.photos.map((p) => {
                 if (typeof p === 'string' && p.includes('photo-1517668808822')) {
                   photoChanged = true;
                   itemsModified = true;
@@ -501,10 +523,10 @@ class InventoryStorageManager {
                 return p;
               });
               if (photoChanged) {
-                return { ...it, photos: updatedPhotos };
+                return { ...baseItem, photos: updatedPhotos };
               }
             }
-            return it;
+            return baseItem;
           });
 
           parsed.locations = deduplicateById<LocationNode>(parsed.locations);
@@ -640,7 +662,10 @@ class InventoryStorageManager {
         }
 
         const mergedCats = deduplicateById(Array.from(catMap.values()));
-        const uniqueItems = deduplicateById(items);
+        const uniqueItems = deduplicateById<InventoryItem>(items).map((it) => ({
+          ...it,
+          quantity: normalizeQuantity((it as Partial<InventoryItem>).quantity),
+        }));
         const uniqueLocs = deduplicateById(locations);
 
         this.db = {
@@ -1131,6 +1156,7 @@ class InventoryStorageManager {
     const created: InventoryItem = {
       ...item,
       id,
+      quantity: normalizeQuantity(item.quantity),
       parameters: {
         ...item.parameters,
         category: catName,
@@ -1189,6 +1215,9 @@ class InventoryStorageManager {
         updatedItem = {
           ...i,
           ...updates,
+          quantity: normalizeQuantity(
+            updates.quantity !== undefined ? updates.quantity : i.quantity
+          ),
           parameters: {
             ...i.parameters,
             ...updates.parameters,
@@ -1418,7 +1447,10 @@ class InventoryStorageManager {
         exported_at: new Date().toISOString(),
         locations: recomputed,
         categories: normalizedCategories,
-        items: deduplicateById(parsed.items),
+        items: deduplicateById<InventoryItem>(parsed.items).map((it) => ({
+          ...it,
+          quantity: normalizeQuantity((it as Partial<InventoryItem>).quantity),
+        })),
       };
 
       // 1. Immediately persist to localStorage

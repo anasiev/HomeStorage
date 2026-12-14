@@ -15,6 +15,7 @@ import {
   MapPin,
   Check,
   Eye,
+  Package,
 } from 'lucide-react';
 import { InventoryItem, LocationNode } from '../types/inventory';
 import { inventoryManager } from '../utils/inventoryStorage';
@@ -117,6 +118,13 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             <div className="flex flex-wrap items-center gap-1.5 mb-1">
               <span className="font-mono text-xs sm:text-sm font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-lg">
                 {fullCode}
+              </span>
+              <span
+                className="text-xs sm:text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg flex items-center gap-1"
+                title={t('quantity')}
+              >
+                <Package className="w-3.5 h-3.5" />
+                ×{item.quantity ?? 1}
               </span>
               <span className="text-xs sm:text-sm text-neutral-600 font-mono">
                 {item.sku || item.barcode}
@@ -287,8 +295,15 @@ export const ItemCard: React.FC<ItemCardProps> = ({
             {item.name}
           </h3>
 
-          {/* SKU, Barcode, Category */}
+          {/* Quantity, SKU, Barcode, Category */}
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
+            <span
+              className="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-lg font-semibold flex items-center gap-1"
+              title={t('quantity')}
+            >
+              <Package className="w-3.5 h-3.5" />
+              {t('quantity')}: {item.quantity ?? 1}
+            </span>
             {item.sku && (
               <span className="font-mono text-xs bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-lg font-semibold">
                 SKU: {item.sku}

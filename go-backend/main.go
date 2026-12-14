@@ -348,7 +348,7 @@ func setupStaticFrontend(mux *http.ServeMux, externalWebDir string, searchedPath
 				pathListHTML += fmt.Sprintf("<li><code>%s</code></li>", p)
 			}
 
-			fmt.Fprintf(w, `<!DOCTYPE html>
+			fmt.Fprint(w, strings.Replace(`<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
@@ -393,13 +393,13 @@ func setupStaticFrontend(mux *http.ServeMux, externalWebDir string, searchedPath
     <hr style="border:0; border-top:1px solid #334155; margin: 24px 0;">
     
     <p style="font-size: 12px; color: #64748b; margin-bottom: 4px;">Проверенные серверные пути:</p>
-    <ul>%s</ul>
+    <ul>{{PATHS}}</ul>
     <p style="font-size: 12px; color: #64748b;">
       Статус REST API: <span class="badge">ONLINE (200 OK)</span>
     </p>
   </div>
 </body>
-</html>`, pathListHTML)
+</html>`, "{{PATHS}}", pathListHTML, 1))
 		})
 	}
 }

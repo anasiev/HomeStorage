@@ -98,6 +98,7 @@ export interface InventoryItem {
   barcode: string;     // Barcode (manual or auto-generated)
   location_id: string; // Relation to node in storage hierarchy
   category_id?: string;// Relation to node in category tree
+  quantity: number;    // Number of identical pieces stored in this position (>= 1)
   photos: string[];    // Relative paths or data URLs
   parameters: ItemParameters;
   created_at: string;

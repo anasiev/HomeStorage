@@ -1,0 +1,57 @@
+name: Build & Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Type-check frontend
+        run: npm run lint
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go-backend/go.mod
+          cache-dependency-path: go-backend/go.mod
+
+      - name: Vet Go backend
+        working-directory: go-backend
+        run: go vet ./...
+
+      - name: Build Go backend (Linux)
+        working-directory: go-backend
+        run: go build -ldflags="-s -w" -o home-inventory-linux main.go
+
+      - name: Build Go backend (Windows)
+        working-directory: go-backend
+        run: GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o home-inventory.exe main.go
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-inventory-binaries
+          path: |
+            go-backend/home-inventory-linux
+            go-backend/home-inventory.exe
+          if-no-files-found: error

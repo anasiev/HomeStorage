@@ -1,8 +1,32 @@
+# Dependencies
 node_modules/
+
+# Build output
 build/
 dist/
 coverage/
-.DS_Store
+
+# Compiled Go binaries
+*.exe
+go-backend/home-inventory-*
+go-backend/inventory
+go-backend/inventory-*
+
+# Runtime data (database, uploaded photos, backups)
+db.json
+go-backend/db.json
+uploads/
+backups/
+
+# Logs
 *.log
+
+# Environment files
 .env*
 !.env.example
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
