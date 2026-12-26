@@ -46,6 +46,8 @@ Tracks appliances, spare parts, hardware fasteners, automotive components, tools
 - Multi-select items with checkboxes to perform batch relocation to another shelf/box or batch deletion in a single operation.
 
 ---
+![screenshot](card_sample.PNG)
+---
 
 ## 🗄️ 4-Level Storage Hierarchy Explained
 
